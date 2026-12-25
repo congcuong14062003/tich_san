@@ -127,3 +127,46 @@ test('disabled push cron leaves the queue untouched', async () => {
     if (previous === undefined) delete process.env.EXPO_PUSH_ENABLED; else process.env.EXPO_PUSH_ENABLED = previous;
   }
 });
+
+test('Vercel service entrypoint exports a callable handler', () => {
+  const config = require('../../../vercel.json');
+  assert.equal(config.services.api.entrypoint, 'src/app.ts');
+  assert.equal(typeof require('../dist/app').default, 'function');
+});
+
+test('Vercel handler initializes Nest once for concurrent requests and forwards both', async () => {
+  const { createVercelHandler } = require('../dist/app');
+  let created = 0;
+  let initialized = 0;
+  const forwarded = [];
+  const handler = createVercelHandler(async () => {
+    created++;
+    return {
+      init: async () => { initialized++; },
+      getHttpAdapter: () => ({ getInstance: () => (req, res) => forwarded.push([req, res]) }),
+    };
+  });
+  const req1 = { url: '/api/v1/account' };
+  const req2 = { url: '/api/v1/health/ready' };
+  await Promise.all([handler(req1, 'res1'), handler(req2, 'res2')]);
+  assert.equal(created, 1);
+  assert.equal(initialized, 1);
+  assert.deepEqual(forwarded, [[req1, 'res1'], [req2, 'res2']]);
+});
+
+test('Vercel handler retries initialization after a failed cold start', async () => {
+  const { createVercelHandler } = require('../dist/app');
+  let attempts = 0;
+  let closed = 0;
+  let forwarded = 0;
+  const handler = createVercelHandler(async () => ({
+    init: async () => { if (++attempts === 1) throw Error('Startup failed'); },
+    close: async () => { closed++; },
+    getHttpAdapter: () => ({ getInstance: () => () => { forwarded++; } }),
+  }));
+  await assert.rejects(handler({}, {}), /Startup failed/);
+  await handler({}, {});
+  assert.equal(closed, 1);
+  assert.equal(attempts, 2);
+  assert.equal(forwarded, 1);
+});

@@ -4,7 +4,7 @@
     "api": {
       "root": "apps/api",
       "framework": "nestjs",
-      "entrypoint": "src/main.ts",
+      "entrypoint": "src/app.ts",
       "installCommand": "pnpm install --frozen-lockfile",
       "buildCommand": "node ../../scripts/vercel-build.cjs api"
     },

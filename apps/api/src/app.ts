@@ -99,3 +99,29 @@ export async function createApp() {
   }
   return app;
 }
+
+// Vercel invokes a request handler instead of starting the local HTTP listener.
+// Share initialization across concurrent requests in the same function instance.
+export function createVercelHandler(factory = createApp) {
+  let instance: Promise<(req: Request, res: Response) => void> | undefined;
+
+  return async (req: Request, res: Response) => {
+    instance ??= factory().then(async app => {
+      try {
+        await app.init();
+        return app.getHttpAdapter().getInstance();
+      } catch (error) {
+        await app.close().catch(() => undefined);
+        throw error;
+      }
+    }).catch(error => {
+      instance = undefined;
+      throw error;
+    });
+
+    const handler = await instance;
+    handler(req, res);
+  };
+}
+
+export default createVercelHandler();
