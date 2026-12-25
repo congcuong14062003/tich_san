@@ -1,0 +1,1045 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceKind {
+  PERSONAL
+  FAMILY
+}
+
+enum WorkspaceRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+enum EmailPurpose {
+  VERIFY
+  RESET
+}
+
+model Role {
+  key         String @id
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key   String @id
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleKey       String @map("role_key")
+  permissionKey String @map("permission_key")
+  role          Role @relation(fields: [roleKey], references: [key], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleKey, permissionKey])
+  @@map("role_permissions")
+}
+
+model User {
+  id                String @id @default(uuid()) @db.Uuid
+  email             String @unique @db.VarChar(254)
+  passwordHash      String? @map("password_hash")
+  roleKey           String @default("USER") @map("role_key")
+  isDemo            Boolean @default(false) @map("is_demo")
+  role              Role @relation(fields: [roleKey], references: [key])
+  verifiedAt        DateTime? @map("verified_at")
+  credentialVersion Int @default(0) @map("credential_version")
+  totpSecret        String? @map("totp_secret")
+  totpPending       String? @map("totp_pending")
+  totpPendingUntil  DateTime? @map("totp_pending_until")
+  lastTotpStep      BigInt? @map("last_totp_step")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  profile           UserProfile?
+  settings          UserSettings?
+  sessions          Session[]
+  identities        ExternalIdentity[]
+  googleChallenges  GoogleLoginChallenge[]
+  emailTokens       EmailToken[]
+  recoveryCodes     RecoveryCode[]
+  personalWorkspace Workspace?
+  memberships       WorkspaceMember[]
+  auditEvents       AuditLog[]
+  paymentOrders     Payment[]
+  subscriptions     Subscription[]
+  familyWorkspace   Workspace? @relation("FamilyOwner")
+  aiRequests        AiRequest[]
+
+  @@map("users")
+}
+
+model ExternalIdentity {
+  provider  String @db.VarChar(32)
+  subject   String @db.VarChar(255)
+  userId    String @map("user_id") @db.Uuid
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([provider, subject])
+  @@unique([userId, provider])
+  @@map("external_identities")
+}
+
+model GoogleLoginChallenge {
+  digest            String @id @db.Char(64)
+  userId            String @map("user_id") @db.Uuid
+  user              User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject           String @db.VarChar(255)
+  needsPassword     Boolean @map("needs_password")
+  credentialVersion Int @map("credential_version")
+  expiresAt         DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("google_login_challenges")
+}
+
+model UserProfile {
+  userId    String @id @map("user_id") @db.Uuid
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_profiles")
+}
+
+model UserSettings {
+  userId    String @id @map("user_id") @db.Uuid
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locale    String @default("vi") @db.VarChar(10)
+  currency  String @default("VND") @db.Char(3)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_settings")
+}
+
+model Workspace {
+  familyOwnerId String? @unique @map("family_owner_id") @db.Uuid
+  familyOwner User? @relation("FamilyOwner", fields: [familyOwnerId], references: [id], onDelete: Cascade)
+  invitations FamilyInvitation[]
+  id          String @id @default(uuid()) @db.Uuid
+  personalOwnerId String? @unique @map("personal_owner_id") @db.Uuid
+  personalOwner User? @relation(fields: [personalOwnerId], references: [id], onDelete: Cascade)
+  name        String @db.VarChar(100)
+  kind        WorkspaceKind
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  memberships WorkspaceMember[]
+  wallets     Wallet[]
+  transactions LedgerTransaction[]
+  assets      Asset[]
+  debts       Debt[]
+  portfolios  Portfolio[]
+  savingsPlans SavingsPlan[]
+  financialGoals FinancialGoal[]
+  mobileMutations MobileMutation[]
+  mobilePersonalMutations MobilePersonalMutation[]
+  flowCategories FlowCategory[]
+  budgets Budget[]
+  routines Routine[]
+  quickTemplates QuickTemplate[]
+  flowPreferences FlowPreferences?
+  financeActions FinanceAction[]
+  financeCheckins FinanceCheckin[]
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  workspaceId String @map("workspace_id") @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+  role        WorkspaceRole
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@id([workspaceId, userId])
+  @@index([userId, workspaceId])
+  @@map("workspace_members")
+}
+
+model Session {
+  channel         SessionChannel @default(WEB)
+  pushDevice      MobilePushDevice?
+  id              String @id @default(uuid()) @db.Uuid
+  userId          String @map("user_id") @db.Uuid
+  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessDigest    String @unique @map("access_digest") @db.Char(64)
+  refreshDigest   String @unique @map("refresh_digest") @db.Char(64)
+  accessExpiresAt DateTime @map("access_expires_at")
+  expiresAt       DateTime @map("expires_at")
+  revokedAt       DateTime? @map("revoked_at")
+  device          String @db.VarChar(255)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  usedTokens      UsedRefreshToken[]
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model UsedRefreshToken {
+  requestId String? @map("request_id") @db.Uuid
+  digest    String @id @db.Char(64)
+  sessionId String @map("session_id") @db.Uuid
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@map("used_refresh_tokens")
+}
+
+model EmailToken {
+  digest    String @id @db.Char(64)
+  userId    String @map("user_id") @db.Uuid
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   EmailPurpose
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_tokens")
+}
+
+model RecoveryCode {
+  digest    String @id @db.Char(64)
+  userId    String @map("user_id") @db.Uuid
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+model RateLimit {
+  key       String @id @db.Char(64)
+  count     Int
+  expiresAt DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("rate_limits")
+}
+
+model AuditLog {
+  id          String @id @default(uuid()) @db.Uuid
+  actorId     String? @map("actor_id") @db.Uuid
+  actor       User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action      String @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+enum Currency {
+  VND
+  USD
+  EUR
+  JPY
+}
+
+enum WalletKind {
+  CASH
+  BANK
+  E_WALLET
+  SAVINGS
+  INVESTMENT
+  CRYPTO
+  CREDIT
+  OTHER
+}
+
+enum EntryKind {
+  ADJUSTMENT
+  OPENING
+  INCOME
+  EXPENSE
+  TRANSFER
+  DEBT_PAYMENT
+  INVESTMENT_BUY
+  INVESTMENT_SELL
+  INVESTMENT_INCOME
+  LOAN_DISBURSEMENT
+  LOAN_COLLECTION
+}
+
+enum LedgerAccount {
+  WALLET
+  OPENING
+  INCOME
+  EXPENSE
+  DEBT_PRINCIPAL
+  RECEIVABLE
+  INVESTMENT
+}
+
+enum AssetKind {
+  CASH
+  DEPOSIT
+  STOCK
+  BOND
+  ETF
+  FUND
+  GOLD
+  SILVER
+  CRYPTO
+  REAL_ESTATE
+  FX
+  BUSINESS
+  RECEIVABLE
+  OTHER
+}
+
+enum DebtKind {
+  BANK
+  MORTGAGE
+  AUTO
+  PERSONAL
+  OTHER
+}
+
+model Wallet {
+  id           String    @id @default(uuid()) @db.Uuid
+  workspaceId  String    @map("workspace_id") @db.Uuid
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name         String    @db.VarChar(100)
+  kind         WalletKind
+  currency     Currency
+  balanceMinor BigInt    @default(0) @map("balance_minor")
+  archivedAt   DateTime? @map("archived_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  entries      TransactionEntry[]
+  includedAssets Asset[]
+  portfolio    Portfolio?
+  creditLimitMinor BigInt? @map("credit_limit_minor")
+  statementDay Int? @map("statement_day")
+  dueDay Int? @map("due_day")
+  creditMode String? @map("credit_mode") @db.VarChar(8)
+  sourceRoutines Routine[] @relation("routine_source")
+  destinationRoutines Routine[] @relation("routine_destination")
+  sourceTemplates QuickTemplate[] @relation("template_source")
+
+  @@unique([workspaceId, id, currency])
+  @@index([workspaceId, archivedAt])
+  @@map("wallets")
+}
+
+model LedgerTransaction {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  kind          EntryKind
+  amountMinor   BigInt    @map("amount_minor")
+  currency      Currency
+  occurredOn    DateTime  @map("occurred_on") @db.Date
+  category      String?   @db.VarChar(80)
+  note          String?   @db.VarChar(500)
+  requestId     String?   @map("request_id") @db.Uuid
+  requestHash   String?   @map("request_hash") @db.Char(64)
+  replacesId    String?   @map("replaces_id") @db.Uuid
+  debtId        String?   @map("debt_id") @db.Uuid
+  loanAssetId   String?   @map("loan_asset_id") @db.Uuid
+  loanAsset     Asset?    @relation(fields: [workspaceId, loanAssetId, currency], references: [workspaceId, id, currency], onDelete: NoAction)
+  debt          Debt?     @relation(fields: [workspaceId, debtId, currency], references: [workspaceId, id, currency], onDelete: NoAction)
+  principalMinor BigInt?  @map("principal_minor")
+  interestMinor BigInt?   @map("interest_minor")
+  voidedAt      DateTime? @map("voided_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  entries       TransactionEntry[]
+  portfolioTrade PortfolioTrade?
+  receiptAttachment ReceiptAttachment?
+  categoryId String? @map("category_id") @db.Uuid
+  categoryRef FlowCategory? @relation(fields: [workspaceId, categoryId], references: [workspaceId, id], onDelete: NoAction)
+
+  @@unique([workspaceId, id, currency])
+  @@unique([workspaceId, requestId])
+  @@index([workspaceId, occurredOn, id])
+  @@index([workspaceId, replacesId])
+  @@index([workspaceId, debtId])
+  @@index([workspaceId, loanAssetId, occurredOn])
+  @@map("transactions")
+}
+
+model TransactionEntry {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  transactionId String    @map("transaction_id") @db.Uuid
+  transaction   LedgerTransaction @relation(fields: [workspaceId, transactionId, currency], references: [workspaceId, id, currency], onDelete: Cascade)
+  walletId      String?   @map("wallet_id") @db.Uuid
+  wallet        Wallet?   @relation(fields: [workspaceId, walletId, currency], references: [workspaceId, id, currency], onDelete: NoAction)
+  account       LedgerAccount
+  currency      Currency
+  amountMinor   BigInt    @map("amount_minor")
+  reversing     Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([workspaceId, transactionId, reversing])
+  @@index([workspaceId, walletId])
+  @@map("transaction_entries")
+}
+
+model Asset {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name          String    @db.VarChar(100)
+  ticker        String?   @db.VarChar(32)
+  kind          AssetKind
+  currency      Currency
+  costMinor     BigInt?   @map("cost_minor")
+  includedWalletId String? @map("included_wallet_id") @db.Uuid
+  includedWallet Wallet?  @relation(fields: [workspaceId, includedWalletId, currency], references: [workspaceId, id, currency], onDelete: NoAction)
+  archivedAt    DateTime? @map("archived_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  valuations    AssetValuation[]
+  loanStartedOn DateTime? @map("loan_started_on") @db.Date
+  loanDueOn     DateTime? @map("loan_due_on") @db.Date
+  loanTransactions LedgerTransaction[]
+
+  @@unique([workspaceId, id])
+  @@unique([workspaceId, id, currency])
+  @@index([workspaceId, archivedAt])
+  @@index([workspaceId, includedWalletId])
+  @@map("assets")
+}
+
+model AssetValuation {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  assetId     String   @map("asset_id") @db.Uuid
+  asset       Asset    @relation(fields: [workspaceId, assetId], references: [workspaceId, id], onDelete: Cascade)
+  valueMinor  BigInt   @map("value_minor")
+  valuedOn    DateTime @map("valued_on") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, assetId, valuedOn])
+  @@map("asset_prices")
+}
+
+model Debt {
+  id             String    @id @default(uuid()) @db.Uuid
+  workspaceId    String    @map("workspace_id") @db.Uuid
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name           String    @db.VarChar(100)
+  kind           DebtKind
+  currency       Currency
+  principalMinor BigInt    @map("principal_minor")
+  remainingMinor BigInt    @map("remaining_minor")
+  annualRateBps  Int?      @map("annual_rate_bps")
+  dueOn          DateTime? @map("due_on") @db.Date
+  archivedAt     DateTime? @map("archived_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  payments       LedgerTransaction[]
+
+  @@unique([workspaceId, id, currency])
+  @@index([workspaceId, archivedAt])
+  @@map("debts")
+}
+
+enum CostMethod {
+  AVERAGE
+  FIFO
+}
+
+enum PortfolioTradeKind {
+  BUY
+  SELL
+  DIVIDEND
+  INTEREST
+}
+
+enum ContributionFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum SavingsKind {
+  STOCK
+  GOLD
+  ETF
+  BANK
+  REAL_ESTATE
+  CUSTOM
+}
+
+enum GoalKind {
+  HOME
+  CAR
+  WEDDING
+  TRAVEL
+  EMERGENCY
+  EDUCATION
+  RETIREMENT
+  WEALTH
+  OTHER
+}
+
+model Portfolio {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  walletId    String    @map("wallet_id") @db.Uuid
+  wallet      Wallet    @relation(fields: [workspaceId, walletId, currency], references: [workspaceId, id, currency], onDelete: NoAction)
+  name        String    @db.VarChar(100)
+  currency    Currency
+  costMethod  CostMethod @map("cost_method")
+  tradeCount  Int       @default(0) @map("trade_count")
+  archivedAt  DateTime? @map("archived_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  holdings    PortfolioHolding[]
+
+  @@unique([workspaceId, id, currency])
+  @@unique([workspaceId, walletId, currency])
+  @@index([workspaceId, archivedAt])
+  @@map("portfolios")
+}
+
+model PortfolioHolding {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  portfolio   Portfolio @relation(fields: [workspaceId, portfolioId, currency], references: [workspaceId, id, currency], onDelete: Cascade)
+  currency    Currency
+  ticker      String    @db.VarChar(24)
+  name        String    @db.VarChar(100)
+  kind        AssetKind
+  targetBps   Int?      @map("target_bps")
+  units       BigInt    @default(0)
+  basisMinor  BigInt    @default(0) @map("basis_minor")
+  realizedMinor BigInt  @default(0) @map("realized_minor")
+  distributionMinor BigInt @default(0) @map("distribution_minor")
+  lastTradeOn DateTime? @map("last_trade_on") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  trades      PortfolioTrade[]
+  lots        PortfolioLot[]
+  prices      PortfolioPrice[]
+
+  @@unique([workspaceId, portfolioId, id, currency])
+  @@unique([workspaceId, portfolioId, ticker])
+  @@map("portfolio_holdings")
+}
+
+model PortfolioTrade {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  holdingId   String    @map("holding_id") @db.Uuid
+  holding     PortfolioHolding @relation(fields: [workspaceId, portfolioId, holdingId, currency], references: [workspaceId, portfolioId, id, currency], onDelete: Cascade)
+  currency    Currency
+  ledgerId    String    @map("ledger_id") @db.Uuid
+  ledger      LedgerTransaction @relation(fields: [workspaceId, ledgerId, currency], references: [workspaceId, id, currency], onDelete: NoAction)
+  kind        PortfolioTradeKind
+  tradeNo     Int       @map("trade_no")
+  occurredOn  DateTime  @map("occurred_on") @db.Date
+  units       BigInt
+  grossMinor  BigInt    @map("gross_minor")
+  feesMinor   BigInt    @map("fees_minor")
+  taxMinor    BigInt    @map("tax_minor")
+  netMinor    BigInt    @map("net_minor")
+  basisMinor  BigInt    @map("basis_minor")
+  profitMinor BigInt?   @map("profit_minor")
+  requestId   String    @map("request_id") @db.Uuid
+  requestHash String    @map("request_hash") @db.Char(64)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@unique([workspaceId, ledgerId, currency])
+  @@unique([workspaceId, portfolioId, tradeNo])
+  @@unique([workspaceId, requestId])
+  @@index([workspaceId, portfolioId, holdingId, tradeNo])
+  @@map("portfolio_transactions")
+}
+
+model PortfolioLot {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  holdingId   String    @map("holding_id") @db.Uuid
+  holding     PortfolioHolding @relation(fields: [workspaceId, portfolioId, holdingId, currency], references: [workspaceId, portfolioId, id, currency], onDelete: Cascade)
+  currency    Currency
+  tradeNo     Int       @map("trade_no")
+  units       BigInt
+  basisMinor  BigInt    @map("basis_minor")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, portfolioId, holdingId, tradeNo])
+  @@index([workspaceId, portfolioId, holdingId, units, tradeNo])
+  @@map("portfolio_lots")
+}
+
+model PortfolioPrice {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  holdingId   String    @map("holding_id") @db.Uuid
+  holding     PortfolioHolding @relation(fields: [workspaceId, portfolioId, holdingId, currency], references: [workspaceId, portfolioId, id, currency], onDelete: Cascade)
+  currency    Currency
+  priceMinor  Decimal   @map("price_minor") @db.Decimal(24, 8)
+  valuedOn    DateTime  @map("valued_on") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, portfolioId, holdingId, valuedOn])
+  @@map("portfolio_prices")
+}
+
+model SavingsPlan {
+  id              String    @id @default(uuid()) @db.Uuid
+  workspaceId     String    @map("workspace_id") @db.Uuid
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name            String    @db.VarChar(100)
+  kind            SavingsKind
+  currency        Currency
+  initialMinor    BigInt    @map("initial_minor")
+  periodicMinor   BigInt    @map("periodic_minor")
+  targetMinor     BigInt    @map("target_minor")
+  frequency       ContributionFrequency
+  startsOn        DateTime  @map("starts_on") @db.Date
+  endsOn          DateTime  @map("ends_on") @db.Date
+  annualBps       Int       @map("annual_bps")
+  lowBps          Int       @map("low_bps")
+  highBps         Int       @map("high_bps")
+  inflationBps    Int       @map("inflation_bps")
+  archivedAt      DateTime? @map("archived_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  contributions   PlanContribution[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, archivedAt])
+  @@map("savings_plans")
+}
+
+model PlanContribution {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  planId      String    @map("plan_id") @db.Uuid
+  plan        SavingsPlan @relation(fields: [workspaceId, planId], references: [workspaceId, id], onDelete: Cascade)
+  amountMinor BigInt    @map("amount_minor")
+  occurredOn  DateTime  @map("occurred_on") @db.Date
+  note        String?   @db.VarChar(180)
+  requestId   String    @map("request_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@unique([workspaceId, requestId])
+  @@index([workspaceId, planId, occurredOn, id])
+  @@map("plan_contributions")
+}
+
+model FinancialGoal {
+  id              String @id @default(uuid()) @db.Uuid
+  workspaceId     String @map("workspace_id") @db.Uuid
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name            String @db.VarChar(100)
+  kind            GoalKind
+  currency        Currency
+  initialMinor    BigInt @map("initial_minor")
+  targetMinor     BigInt @map("target_minor")
+  monthlyMinor    BigInt @map("monthly_minor")
+  dueOn           DateTime @map("due_on") @db.Date
+  archivedAt      DateTime? @map("archived_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  contributions   GoalContribution[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, archivedAt])
+  @@map("financial_goals")
+}
+
+model GoalContribution {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  goalId      String    @map("goal_id") @db.Uuid
+  goal        FinancialGoal @relation(fields: [workspaceId, goalId], references: [workspaceId, id], onDelete: Cascade)
+  amountMinor BigInt    @map("amount_minor")
+  occurredOn  DateTime  @map("occurred_on") @db.Date
+  note        String?   @db.VarChar(180)
+  requestId   String    @map("request_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@unique([workspaceId, requestId])
+  @@index([workspaceId, goalId, occurredOn, id])
+  @@map("goal_contributions")
+}
+
+enum BillingPlanCode {
+  FREE
+  PREMIUM_MONTHLY
+  PREMIUM_YEARLY
+  PREMIUM_FAMILY
+}
+
+enum BillingFeature {
+  BUDGETS
+  QUICK_TEMPLATES
+  SMART_COMMANDS_DAILY
+  AUTO_RECURRING
+  WALLETS
+  PORTFOLIOS
+  GOALS
+  TRANSACTION_REPORT
+  FIRE
+  AI_MONTHLY
+  FAMILY_MEMBERS
+  ADVANCED_REPORTS
+}
+
+enum PaymentProviderCode {
+  PAYOS
+}
+
+enum PaymentState {
+  PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+  REFUNDED
+  FAILED
+}
+
+model BillingPlan {
+  code           BillingPlanCode @id
+  name           String @db.VarChar(70)
+  amountMinor    BigInt @map("amount_minor")
+  currency       Currency @default(VND)
+  durationMonths Int @map("duration_months")
+  purchasable    Boolean @default(false)
+  listed         Boolean @default(false)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  entitlements   PlanEntitlement[]
+  payments       Payment[]
+  subscriptions  Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model PlanEntitlement {
+  planCode BillingPlanCode @map("plan_code")
+  plan     BillingPlan @relation(fields: [planCode], references: [code], onDelete: Cascade)
+  feature  BillingFeature
+  enabled  Boolean
+  quota    Int?
+
+  @@id([planCode, feature])
+  @@map("plan_entitlements")
+}
+
+model Payment {
+  id             String @id @default(uuid()) @db.Uuid
+  userId         String? @map("user_id") @db.Uuid
+  user           User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  planCode       BillingPlanCode @map("plan_code")
+  plan           BillingPlan @relation(fields: [planCode], references: [code])
+  planName       String @map("plan_name") @db.VarChar(70)
+  durationMonths Int @map("duration_months")
+  amountMinor    BigInt @map("amount_minor")
+  currency       Currency
+  provider       PaymentProviderCode @default(PAYOS)
+  isDemo         Boolean @default(false) @map("is_demo")
+  orderCode      Int @unique @default(autoincrement()) @map("order_code")
+  requestKey     String @map("request_key") @db.Uuid
+  state          PaymentState @default(PENDING)
+  providerLinkId String? @map("provider_link_id") @db.VarChar(80)
+  checkoutUrl    String? @map("checkout_url") @db.VarChar(300)
+  expiresAt      DateTime @map("expires_at")
+  paidAt         DateTime? @map("paid_at")
+  refundedAt     DateTime? @map("refunded_at")
+  refundReference String? @unique @map("refund_reference") @db.VarChar(100)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  subscription   Subscription?
+  events         PaymentEvent[]
+
+  @@unique([userId, requestKey])
+  @@unique([provider, providerLinkId])
+  @@index([userId, orderCode])
+  @@index([state, orderCode])
+  @@index([paidAt])
+  @@index([refundedAt])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id          String @id @default(uuid()) @db.Uuid
+  paymentId   String @map("payment_id") @db.Uuid
+  payment     Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  provider    PaymentProviderCode
+  eventKey    String @map("event_key") @db.Char(64)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([provider, eventKey])
+  @@index([paymentId])
+  @@map("payment_events")
+}
+
+model Subscription {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @map("user_id") @db.Uuid
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planCode    BillingPlanCode @map("plan_code")
+  plan        BillingPlan @relation(fields: [planCode], references: [code])
+  paymentId   String? @unique @map("payment_id") @db.Uuid
+  payment     Payment? @relation(fields: [paymentId], references: [id], onDelete: NoAction)
+  source      String @default("PAYMENT") @db.VarChar(16)
+  adminRequestKey String? @unique @map("admin_request_key") @db.Uuid
+  adminRequestHash String? @map("admin_request_hash") @db.Char(64)
+  grantReason String? @map("grant_reason") @db.VarChar(180)
+  revokeReason String? @map("revoke_reason") @db.VarChar(180)
+  startsAt    DateTime @map("starts_at")
+  endsAt      DateTime @map("ends_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, revokedAt, endsAt])
+  @@map("subscriptions")
+}
+
+enum SessionChannel {
+  WEB
+  MOBILE
+}
+
+model MobilePersonalMutation {
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  requestHash String @map("request_hash") @db.Char(64)
+  result Json
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([workspaceId, requestId])
+  @@map("mobile_personal_mutations")
+}
+
+model MobileMutation {
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  requestHash String @map("request_hash") @db.Char(64)
+  transactionId String @map("transaction_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([workspaceId, requestId])
+  @@map("mobile_mutations")
+}
+
+model MobilePushDevice {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @unique @map("session_id") @db.Uuid
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  token String @unique @db.VarChar(160)
+  deliveries PushDelivery[]
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("mobile_push_devices")
+}
+
+model PushDelivery {
+  id String @id @default(uuid()) @db.Uuid
+  deviceId String @map("device_id") @db.Uuid
+  device MobilePushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  eventKey String @map("event_key") @db.VarChar(80)
+  ticketId String? @map("ticket_id") @db.VarChar(80)
+  attempts Int @default(0)
+  availableAt DateTime @default(now()) @map("available_at")
+  finishedAt DateTime? @map("finished_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([deviceId, eventKey])
+  @@index([finishedAt, availableAt])
+  @@map("push_deliveries")
+}
+
+model FamilyInvitation {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email String @db.VarChar(254)
+  role WorkspaceRole
+  tokenDigest String @unique @map("token_digest") @db.Char(64)
+  expiresAt DateTime @map("expires_at")
+  acceptedAt DateTime? @map("accepted_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([workspaceId, expiresAt])
+  @@map("family_invitations")
+}
+
+model AiRequest {
+  userId String @map("user_id") @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestId String @map("request_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  requestHash String @map("request_hash") @db.Char(64)
+  month String @db.Char(7)
+  state String @default("PENDING") @db.VarChar(12)
+  answer String?
+  inputTokens Int? @map("input_tokens")
+  outputTokens Int? @map("output_tokens")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([userId, requestId])
+  @@index([userId, month])
+  @@map("ai_requests")
+}
+model FlowCategory {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name String @db.VarChar(80)
+  kind String @db.VarChar(8)
+  incomeKind String @default("ACTIVE") @map("income_kind") @db.VarChar(12)
+  essential Boolean @default(false)
+  jar String @default("NEC") @db.VarChar(8)
+  archived Boolean @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  transactions LedgerTransaction[]
+  budgets Budget[]
+  @@unique([workspaceId,id])
+  @@unique([workspaceId,kind,name])
+  @@map("flow_categories")
+}
+model Budget {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  categoryId String? @map("category_id") @db.Uuid
+  category FlowCategory? @relation(fields: [workspaceId,categoryId], references: [workspaceId,id], onDelete: NoAction)
+  name String @db.VarChar(100)
+  month String @db.VarChar(7)
+  currency Currency
+  limitMinor BigInt @map("limit_minor")
+  archived Boolean @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  @@unique([workspaceId,id])
+  @@index([workspaceId,month,archived])
+  @@map("budgets")
+}
+model Routine {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name String @db.VarChar(100)
+  kind String @db.VarChar(8)
+  walletId String @map("wallet_id") @db.Uuid
+  wallet Wallet @relation("routine_source", fields:[workspaceId,walletId,currency],references:[workspaceId,id,currency],onDelete:NoAction)
+  destinationWalletId String? @map("destination_wallet_id") @db.Uuid
+  destinationWallet Wallet? @relation("routine_destination", fields:[workspaceId,destinationWalletId,currency],references:[workspaceId,id,currency],onDelete:NoAction)
+  categoryId String? @map("category_id") @db.Uuid
+  currency Currency
+  amountMinor BigInt @map("amount_minor")
+  frequency String @db.VarChar(8)
+  startsOn DateTime @map("starts_on") @db.Date
+  nextOn DateTime @map("next_on") @db.Date
+  autoExecute Boolean @default(false) @map("auto_execute")
+  active Boolean @default(true)
+  remainingRuns Int? @map("remaining_runs")
+  finalAmountMinor BigInt? @map("final_amount_minor")
+  lastError String? @map("last_error") @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  runs RoutineRun[]
+  @@unique([workspaceId,id])
+  @@index([active,autoExecute,nextOn])
+  @@map("routines")
+}
+model RoutineRun {
+  id String @id @default(uuid()) @db.Uuid
+  routineId String @map("routine_id") @db.Uuid
+  routine Routine @relation(fields:[routineId],references:[id],onDelete:Cascade)
+  occurredOn DateTime @map("occurred_on") @db.Date
+  transactionId String @map("transaction_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  @@unique([routineId,occurredOn])
+  @@map("routine_runs")
+}
+model QuickTemplate {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  name String @db.VarChar(100)
+  kind String @db.VarChar(8)
+  walletId String @map("wallet_id") @db.Uuid
+  wallet Wallet @relation("template_source",fields:[workspaceId,walletId,currency],references:[workspaceId,id,currency],onDelete:NoAction)
+  categoryId String? @map("category_id") @db.Uuid
+  currency Currency
+  amountMinor BigInt @map("amount_minor")
+  businessCostBps Int? @map("business_cost_bps")
+  archived Boolean @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  @@unique([workspaceId,id])
+  @@map("quick_templates")
+}
+model FlowPreferences {
+  workspaceId String @id @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  financialDay Int @default(1) @map("financial_day")
+  defaultWalletId String? @map("default_wallet_id") @db.Uuid
+  jars Json @default("[5500,1000,1000,1000,1000,500]")
+  readAlerts Json @default("[]") @map("read_alerts")
+  @@map("flow_preferences")
+}
+model FinanceAction {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  requestId String @map("request_id") @db.Uuid
+  kind String @db.VarChar(24)
+  requestHash String @map("request_hash") @db.Char(64)
+  result Json
+  undoneAt DateTime? @map("undone_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@unique([workspaceId,requestId])
+  @@index([workspaceId,createdAt])
+  @@map("finance_actions")
+}
+model FinanceCheckin {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+  occurredOn DateTime @map("occurred_on") @db.Date
+  @@unique([workspaceId,occurredOn])
+  @@map("finance_checkins")
+}
+
+model ReceiptAttachment {
+  transactionId String @id @map("transaction_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  currency Currency
+  transaction LedgerTransaction @relation(fields:[workspaceId,transactionId,currency], references:[workspaceId,id,currency],onDelete:Cascade)
+  mime String @db.VarChar(30)
+  filename String @db.VarChar(80)
+  byteLength Int @map("byte_length")
+  sha256 String @db.Char(64)
+  content Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@unique([workspaceId,transactionId,currency])
+  @@map("receipt_attachments")
+}

@@ -1,0 +1,50 @@
+{
+  "name": "tichsan",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.34.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @tichsan/api test",
+    "test:integration": "pnpm --filter @tichsan/api test:integration",
+    "test:mobile-personal": "pnpm --filter @tichsan/api exec node --test test/mobile-personal.test.cjs",
+    "test:extensions": "pnpm --filter @tichsan/api exec node --test test/extension.test.cjs",
+    "test:lending": "pnpm --filter @tichsan/api exec node --test test/lending.test.cjs",
+    "staging:demo": "node scripts/staging-demo-data.cjs",
+    "staging:finance-demo": "node scripts/staging-finance-demo.cjs",
+    "test:mobile": "pnpm --filter @tichsan/mobile test",
+    "build:mobile": "pnpm --filter @tichsan/mobile bundle",
+    "test:browser": "pnpm --filter @tichsan/web test:browser",
+    "test:finance-browser": "pnpm --filter @tichsan/web test:finance-browser",
+    "test:planning-browser": "pnpm --filter @tichsan/web test:planning-browser",
+    "test:billing-browser": "pnpm --filter @tichsan/web test:billing-browser",
+    "test:ops": "node --test apps/api/test/operations.test.cjs",
+    "ops:backup": "node scripts/database-ops.cjs backup",
+    "ops:restore": "node scripts/database-ops.cjs restore",
+    "ops:maintenance": "node scripts/database-ops.cjs maintenance",
+    "staging:build": "node scripts/staging.cjs build",
+    "staging:init": "node scripts/staging.cjs init",
+    "staging:up": "node scripts/staging.cjs up",
+    "staging:status": "node scripts/staging.cjs status",
+    "staging:stop": "node scripts/staging.cjs stop",
+    "staging:check": "node scripts/staging-check.cjs",
+    "staging:load": "node scripts/staging-load.cjs",
+    "staging:restart-check": "node scripts/staging-restart.cjs",
+    "staging:docker-check": "node scripts/staging-docker-check.cjs",
+    "staging:rate-check": "node scripts/staging-rate-check.cjs",
+    "db:generate": "pnpm --filter @tichsan/api db:generate",
+    "db:migrate": "pnpm --filter @tichsan/api db:migrate",
+    "db:seed": "pnpm --filter @tichsan/api db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "scope": "Local Docker Desktop, synthetic API-created fixtures, shared host load generator",
+  "generatedAt": "2026-12-24T02:54:07.096Z",
+  "checks": {
+    "at": "2026-12-24T02:38:47.169Z",
+    "origin": "https://localhost:8443",
+    "tls": [
+      {
+        "authorized": true,
+        "protocol": "TLSv1.2",
+        "validTo": "Jan  7 02:35:41 2027 GMT",
+        "issuer": "TichSan-Local-Staging-CA",
+        "subjectAltName": "DNS:localhost, DNS:mailpit, DNS:nginx, DNS:host.docker.internal, IP Address:127.0.0.1"
+      },
+      {
+        "authorized": true,
+        "protocol": "TLSv1.3",
+        "validTo": "Jan  7 02:35:41 2027 GMT",
+        "issuer": "TichSan-Local-Staging-CA",
+        "subjectAltName": "DNS:localhost, DNS:mailpit, DNS:nginx, DNS:host.docker.internal, IP Address:127.0.0.1"
+      }
+    ],
+    "unknownCaRejected": true,
+    "wrongHostnameRejected": true,
+    "httpRedirect": 308,
+    "secureCookies": true,
+    "csrfRejected": true,
+    "smtpStarttlsVerified": true,
+    "registrationAndVerification": 2,
+    "tenantIsolation": true,
+    "revokedCookieRejected": true,
+    "seededTransactions": 24,
+    "runtime": {
+      "uid": 1000,
+      "role": "tichsan_runtime"
+    }
+  },
+  "load": {
+    "at": "2026-12-24T02:51:39.329Z",
+    "origin": "https://localhost:8443",
+    "path": "Docker k6 -> published HTTPS port 8443 -> Nginx TLS -> runtime API -> PostgreSQL",
+    "k6Image": "grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e",
+    "tlsVerificationEnabled": true,
+    "requests": 7614,
+    "unexpectedFailureRate": 0,
+    "readP95Ms": 31.959588949999958,
+    "readP99Ms": 92.70947906999965,
+    "webP95Ms": 33.70916179999998,
+    "webRequests": 800,
+    "writeP95Ms": 355.5978921999997,
+    "droppedIterations": 0,
+    "transfersCommitted": 20,
+    "retries": 20,
+    "tenantDenials": 734,
+    "ledgerBalanced": true,
+    "balancesReconciled": true,
+    "thresholdsPassed": true
+  },
+  "rateLimit": {
+    "at": "2026-12-24T02:52:54.536Z",
+    "requests": 125,
+    "durationMs": 6187,
+    "denied": 65,
+    "forwardedSpoofingDidNotBypassLimit": true,
+    "maximumWindowsCrossed": 2
+  },
+  "restart": {
+    "at": "2026-12-24T02:53:37.368Z",
+    "readyAfterMs": 2813,
+    "sessionRetained": true,
+    "walletBalancesRetained": true
+  },
+  "docker": {
+    "at": "2026-12-24T02:54:06.993Z",
+    "nonRootApplications": true,
+    "appCapabilitiesDropped": true,
+    "noNewPrivileges": true,
+    "resourceLimits": true,
+    "privateDatabasePort": true,
+    "loopbackOnlyIngress": true,
+    "persistentDatabaseVolume": true,
+    "successfulMigrationAndPermissions": true,
+    "containers": [
+      {
+        "service": "api",
+        "imageId": "sha256:eceee0d7888c1e6ef39e549bf6ebb10afd8bbc91daf82bb9dc163e1a8b67ad51",
+        "status": "running",
+        "health": "healthy",
+        "user": "node",
+        "memoryLimitBytes": 1610612736,
+        "cpuLimit": 2
+      },
+      {
+        "service": "mailpit",
+        "imageId": "sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68",
+        "status": "running",
+        "health": "healthy",
+        "user": "image default",
+        "memoryLimitBytes": 0,
+        "cpuLimit": 0
+      },
+      {
+        "service": "migrate",
+        "imageId": "sha256:eceee0d7888c1e6ef39e549bf6ebb10afd8bbc91daf82bb9dc163e1a8b67ad51",
+        "status": "exited",
+        "health": null,
+        "user": "node",
+        "memoryLimitBytes": 0,
+        "cpuLimit": 0
+      },
+      {
+        "service": "nginx",
+        "imageId": "sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "status": "running",
+        "health": null,
+        "user": "image default",
+        "memoryLimitBytes": 268435456,
+        "cpuLimit": 1
+      },
+      {
+        "service": "permissions",
+        "imageId": "sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
+        "status": "exited",
+        "health": null,
+        "user": "image default",
+        "memoryLimitBytes": 0,
+        "cpuLimit": 0
+      },
+      {
+        "service": "postgres",
+        "imageId": "sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
+        "status": "running",
+        "health": "healthy",
+        "user": "image default",
+        "memoryLimitBytes": 1073741824,
+        "cpuLimit": 2
+      },
+      {
+        "service": "web",
+        "imageId": "sha256:eceee0d7888c1e6ef39e549bf6ebb10afd8bbc91daf82bb9dc163e1a8b67ad51",
+        "status": "running",
+        "health": "healthy",
+        "user": "node",
+        "memoryLimitBytes": 805306368,
+        "cpuLimit": 1
+      }
+    ]
+  },
+  "resourceSamples": 14,
+  "resourcePeaks": {
+    "tichsan_staging-api-1": {
+      "cpuPeakPercent": 51.5,
+      "memoryPeakMiB": 133.3
+    },
+    "tichsan_staging-nginx-1": {
+      "cpuPeakPercent": 3.87,
+      "memoryPeakMiB": 27.15
+    },
+    "tichsan_staging-postgres-1": {
+      "cpuPeakPercent": 13.39,
+      "memoryPeakMiB": 88.49
+    },
+    "tichsan_staging-web-1": {
+      "cpuPeakPercent": 19.1,
+      "memoryPeakMiB": 133.4
+    }
+  }
+}

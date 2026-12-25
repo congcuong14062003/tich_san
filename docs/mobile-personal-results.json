@@ -1,0 +1,102 @@
+{
+  "at": "2026-12-24T08:02:18.837Z",
+  "scope": "Shared NestJS API, PostgreSQL ledger and Expo Android/iOS financial screens in personal workspaces",
+  "migration": "202612240013_mobile_personal",
+  "checks": {
+    "lint": true,
+    "typecheck": true,
+    "webAndApiBuild": true,
+    "androidNativeDebugBuild": true,
+    "androidAndIosBundles": true,
+    "domainUnit": {
+      "passed": 16,
+      "failed": 0
+    },
+    "existingIntegration": {
+      "passed": 11,
+      "failed": 0
+    },
+    "financialExtensions": {
+      "passed": 6,
+      "failed": 0
+    },
+    "mobilePersonalIntegration": {
+      "passed": 5,
+      "failed": 0
+    },
+    "mobileUnit": {
+      "passed": 10,
+      "failed": 0
+    },
+    "totalAutomatedTests": 48,
+    "namedQuotaDoesNotAutoRetryIntoAnotherDay": true,
+    "privacyGateTests": true
+  },
+  "native": {
+    "at": "2026-12-24T07:59:52.372Z",
+    "emulator": "TichSanMobile13",
+    "platform": "Android 37.0 x86_64",
+    "nativeDebugApkBuilt": true,
+    "api": "Loopback NestJS on 4100 with isolated PostgreSQL",
+    "checks": [
+      "All seven finance screens rendered",
+      "SQLCipher retained a 450000 budget draft after airplane mode and force-stop/relaunch",
+      "Web changed the budget to 250000 while mobile stayed offline; conflict showed both versions",
+      "Explicit native confirmation applied 450000 and the shared API returned that amount",
+      "Offline template recorded exactly one 25000 expense; repeated sync did not duplicate it",
+      "Manual recurring period recorded one 10000 expense and advanced the next due day",
+      "System photo picker, crop, authenticated upload/view/delete completed",
+      "New home navigation returned to the main tabs"
+    ],
+    "balanceBeforeMinor": "1000000",
+    "balanceAfterMinor": "965000",
+    "newExpenses": 2,
+    "receiptCountAfterDelete": 0,
+    "physicalBiometricsTested": false,
+    "uncaughtReactNativeOrAndroidErrors": 0,
+    "networkSettingsRestored": true
+  },
+  "staging": {
+    "at": "2026-12-24T07:32:37.264Z",
+    "origin": "https://localhost:8443",
+    "tlsVerificationEnabled": true,
+    "checks": [
+      "Strict-CA HTTPS snapshot and two-account isolation",
+      "Web edits produce a retained conflict; reviewed mobile edit is visible through the web API",
+      "Concurrent retries commit one expense; repeated undo restores the exact original balance"
+    ],
+    "balanceRestored": true,
+    "externalProviderCalled": false,
+    "apiImageId": "sha256:a77fdfc99dac9ae43eacc21934106a297d73469a47ca948decf1871865c68f2e",
+    "dockerIsolationVerified": true,
+    "migrationAndPermissionsSucceeded": true
+  },
+  "artifacts": {
+    "android": {
+      "file": "entry-3fd68e8513b955161426c2ddd6552007.hbc",
+      "bytes": 3167345,
+      "sha256": "2cc71f7f2361a132650b55bf1899c6faae49e7b85a155c624865d0e9cade131f"
+    },
+    "ios": {
+      "file": "entry-ec28eaa226184f909c755eab69f69310.hbc",
+      "bytes": 3076372,
+      "sha256": "5560b768c5254a53b9b2c0530837f998d60eb9cc07faa87b66016741fe45a707"
+    }
+  },
+  "limitations": [
+    "iOS JavaScript/Hermes export passed; no signed iOS binary or iOS device/simulator run was available on this Windows host.",
+    "New screens use the personal workspace. Payment administration and older budget periods remain on the web.",
+    "Image attachments require a connection; smart text needs an online preview before it can be queued.",
+    "New offline categories/templates/routines are available for references after server acknowledgement.",
+    "Biometric return/privacy-gate logic was unit tested; physical Face ID/fingerprint and live FCM/APNs need configured devices.",
+    "Staging is local HTTPS on this computer; Internet deployment and public mobile certificates are not configured."
+  ],
+  "evidence": {
+    "cashflow": ".local/mobile-personal-cashflow-final.png",
+    "offlineRestart": ".local/mobile-personal-restart-offline.png",
+    "conflict": ".local/mobile-personal-conflict.png",
+    "offlineTemplate": ".local/mobile-personal-offline-template.png",
+    "jars": ".local/mobile-personal-jars.png",
+    "receipt": ".local/mobile-personal-receipt.png"
+  }
+}

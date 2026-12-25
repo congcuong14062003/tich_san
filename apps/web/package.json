@@ -1,0 +1,35 @@
+{
+  "name": "@tichsan/web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "node --test test/browser.test.cjs",
+    "test:auth-browser": "node --test test/auth-redirect.test.cjs",
+    "test:lending-browser": "node --test test/lending.test.cjs",
+    "test:finance-browser": "node --test test/finance.test.cjs",
+    "test:planning-browser": "node --test test/planning.test.cjs",
+    "test:billing-browser": "node --test test/billing.test.cjs"
+  },
+  "dependencies": {
+    "@tichsan/api-client": "workspace:*",
+    "@tichsan/types": "workspace:*",
+    "@tichsan/ui": "workspace:*",
+    "@tichsan/utils": "workspace:*",
+    "@tanstack/react-query": "^5.90.0",
+    "lucide-react": "^0.555.0",
+    "next": "^16.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/node": "^24.10.0",
+    "playwright": "1.62.1"
+  }
+}

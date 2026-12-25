@@ -1,0 +1,1 @@
+{"name":"@tichsan/utils","private":true,"exports":{".":"./src/index.ts","./money-input":"./src/money-input.ts"}}

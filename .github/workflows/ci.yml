@@ -1,0 +1,94 @@
+name: TichSan checks
+on:
+  push:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: tichsan_test
+          POSTGRES_PASSWORD: integration_only
+          POSTGRES_DB: tichsan_test
+        options: >-
+          --health-cmd "pg_isready -U tichsan_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+        ports:
+          - 5432:5432
+    env:
+      DATABASE_URL: postgresql://tichsan_test:integration_only@127.0.0.1:5432/tichsan_test
+      TICHSAN_TEST_DATABASE_URL: postgresql://tichsan_test:integration_only@127.0.0.1:5432/tichsan_test
+      NEXT_TELEMETRY_DISABLED: 1
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level=high
+      - run: pnpm db:generate
+      - run: pnpm db:migrate
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:integration
+      - run: pnpm test:extensions
+      - run: pnpm test:mobile-personal
+      - name: PostgreSQL 18 client tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl --fail --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc > /dev/null
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+          echo "PG_BIN=/usr/lib/postgresql/18/bin" >> "$GITHUB_ENV"
+      - name: Recovery and concurrent API verification
+        env:
+          TICHSAN_OPS_ADMIN_URL: ${{ env.DATABASE_URL }}
+          OPS_REPORT_FILE: ${{ runner.temp }}/tichsan-operations.json
+        run: pnpm test:ops
+      - name: Keep operations measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operations-measurements
+          path: ${{ runner.temp }}/tichsan-operations.json
+          if-no-files-found: warn
+          retention-days: 14
+      - run: pnpm test:mobile
+      - run: pnpm build:mobile
+      - run: pnpm --filter @tichsan/web exec playwright install --with-deps chromium
+      - name: Browser workflow
+        env:
+          NODE_ENV: development
+          APP_ORIGIN: http://localhost:3000
+          ALLOW_DEV_SEED: "true"
+          DEV_SEED_PASSWORD: phase1-ci-seed-only
+          TICHSAN_BROWSER_EMAIL: dev@tichsan.test
+          TICHSAN_BROWSER_PASSWORD: phase1-ci-seed-only
+        run: |
+          pnpm db:seed
+          export AUTH_ENCRYPTION_KEY="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))")"
+          node apps/api/dist/main.js > "$RUNNER_TEMP/tichsan-api.log" 2>&1 &
+          api_pid=$!
+          NODE_ENV=production node apps/web/node_modules/next/dist/bin/next start apps/web -H 127.0.0.1 > "$RUNNER_TEMP/tichsan-web.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 --fail http://localhost:3000/api/v1/health/ready
+          pnpm test:browser
+          pnpm test:finance-browser
+          pnpm test:planning-browser
+          pnpm test:billing-browser

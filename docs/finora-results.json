@@ -1,0 +1,254 @@
+{
+  "at": "2026-12-24T06:51:03.771Z",
+  "scope": "Local Docker staging; all new financial data persists in PostgreSQL and is served through the shared API.",
+  "origin": "https://localhost:8443",
+  "demo": {
+    "users": 8,
+    "payments": [
+      {
+        "state": "EXPIRED",
+        "count": 6
+      },
+      {
+        "state": "REFUNDED",
+        "count": 6
+      },
+      {
+        "state": "FAILED",
+        "count": 6
+      },
+      {
+        "state": "CANCELLED",
+        "count": 6
+      },
+      {
+        "state": "PAID",
+        "count": 6
+      },
+      {
+        "state": "PENDING",
+        "count": 6
+      }
+    ],
+    "subscriptions": 19
+  },
+  "demoIdempotence": {
+    "at": "2026-12-24T06:50:26.216Z",
+    "before": {
+      "users": 8,
+      "payments": 36,
+      "subscriptions": 19,
+      "wallets": 28,
+      "transactions": 191,
+      "budgets": 32,
+      "routines": 9,
+      "actions": 12
+    },
+    "after": {
+      "users": 8,
+      "payments": 36,
+      "subscriptions": 19,
+      "wallets": 28,
+      "transactions": 191,
+      "budgets": 32,
+      "routines": 9,
+      "actions": 12
+    },
+    "credentialsUnchanged": true,
+    "duplicateRows": 0
+  },
+  "checks": {
+    "lint": true,
+    "typecheck": true,
+    "dockerImageBuild": true,
+    "unit": {
+      "passed": 16,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 11,
+      "failed": 0
+    },
+    "extensions": {
+      "passed": 6,
+      "failed": 0
+    },
+    "mobile": {
+      "passed": 4,
+      "failed": 0
+    },
+    "operations": {
+      "passed": 1,
+      "failed": 0
+    },
+    "mobileBundles": [
+      "android",
+      "ios"
+    ]
+  },
+  "browser": {
+    "at": "2026-12-24T06:46:41.055Z",
+    "origin": "https://localhost:8443",
+    "checks": [
+      "Admin MFA, demo filter, search, grant and revoke through UI",
+      "Category CRUD and budget money expression through UI",
+      "Business income/cost template and undo conserve balances",
+      "WebMCP bridge previews through API and requires visible confirmation before booking",
+      "Manual recurring period and receipt upload/view/delete through HTTPS",
+      "390px viewport has no horizontal page overflow"
+    ],
+    "uncaughtPageErrors": [],
+    "uiOnlyCertificateException": true,
+    "tlsVerifiedSeparately": true
+  },
+  "tlsAndApi": {
+    "at": "2026-12-24T06:47:42.003Z",
+    "origin": "https://localhost:8443",
+    "tls": [
+      {
+        "authorized": true,
+        "protocol": "TLSv1.2",
+        "validTo": "Jan  7 02:35:41 2027 GMT",
+        "issuer": "TichSan-Local-Staging-CA",
+        "subjectAltName": "DNS:localhost, DNS:mailpit, DNS:nginx, DNS:host.docker.internal, IP Address:127.0.0.1"
+      },
+      {
+        "authorized": true,
+        "protocol": "TLSv1.3",
+        "validTo": "Jan  7 02:35:41 2027 GMT",
+        "issuer": "TichSan-Local-Staging-CA",
+        "subjectAltName": "DNS:localhost, DNS:mailpit, DNS:nginx, DNS:host.docker.internal, IP Address:127.0.0.1"
+      }
+    ],
+    "unknownCaRejected": true,
+    "wrongHostnameRejected": true,
+    "httpRedirect": 308,
+    "secureCookies": true,
+    "csrfRejected": true,
+    "smtpStarttlsVerified": true,
+    "registrationAndVerification": 2,
+    "tenantIsolation": true,
+    "revokedCookieRejected": true,
+    "seededTransactions": 24,
+    "runtime": {
+      "uid": 1000,
+      "role": "tichsan_runtime"
+    }
+  },
+  "docker": {
+    "at": "2026-12-24T06:47:38.542Z",
+    "nonRootApplications": true,
+    "appCapabilitiesDropped": true,
+    "noNewPrivileges": true,
+    "resourceLimits": true,
+    "privateDatabasePort": true,
+    "loopbackOnlyIngress": true,
+    "persistentDatabaseVolume": true,
+    "successfulMigrationAndPermissions": true,
+    "containers": [
+      {
+        "service": "api",
+        "imageId": "sha256:f0295fd25e924f56fc4dc641e1f72452bb439ff21a333c77f0f53e79defa8421",
+        "status": "running",
+        "health": "healthy",
+        "user": "node",
+        "memoryLimitBytes": 1610612736,
+        "cpuLimit": 2
+      },
+      {
+        "service": "mailpit",
+        "imageId": "sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68",
+        "status": "running",
+        "health": "healthy",
+        "user": "image default",
+        "memoryLimitBytes": 0,
+        "cpuLimit": 0
+      },
+      {
+        "service": "migrate",
+        "imageId": "sha256:f0295fd25e924f56fc4dc641e1f72452bb439ff21a333c77f0f53e79defa8421",
+        "status": "exited",
+        "health": null,
+        "user": "node",
+        "memoryLimitBytes": 0,
+        "cpuLimit": 0
+      },
+      {
+        "service": "nginx",
+        "imageId": "sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "status": "running",
+        "health": null,
+        "user": "image default",
+        "memoryLimitBytes": 268435456,
+        "cpuLimit": 1
+      },
+      {
+        "service": "permissions",
+        "imageId": "sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
+        "status": "exited",
+        "health": null,
+        "user": "image default",
+        "memoryLimitBytes": 0,
+        "cpuLimit": 0
+      },
+      {
+        "service": "postgres",
+        "imageId": "sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579",
+        "status": "running",
+        "health": "healthy",
+        "user": "image default",
+        "memoryLimitBytes": 1073741824,
+        "cpuLimit": 2
+      },
+      {
+        "service": "web",
+        "imageId": "sha256:f0295fd25e924f56fc4dc641e1f72452bb439ff21a333c77f0f53e79defa8421",
+        "status": "running",
+        "health": "healthy",
+        "user": "node",
+        "memoryLimitBytes": 805306368,
+        "cpuLimit": 1
+      }
+    ]
+  },
+  "operations": {
+    "scope": "Local PostgreSQL and loopback NestJS API",
+    "concurrency": 8,
+    "requests": 150,
+    "expectedIsolationDenials": 10,
+    "unexpectedFailures": 0,
+    "durationMs": 4138,
+    "requestsPerSecond": 36,
+    "p50Ms": 33,
+    "p95Ms": 859,
+    "committedTransfers": 20,
+    "duplicateSubmissions": 20,
+    "ledgerBalanced": true,
+    "backup": {
+      "tables": 49,
+      "durationMs": 590,
+      "bytes": 184666
+    },
+    "restore": {
+      "verifiedTables": 49,
+      "durationMs": 1403,
+      "deletedUsers": 0,
+      "invalidatedSessions": 3
+    },
+    "deletionRestore": {
+      "verifiedTables": 49,
+      "durationMs": 679,
+      "deletedUsers": 1,
+      "invalidatedSessions": 2
+    }
+  },
+  "limits": [
+    "Staging is local to this computer; no Internet domain has been configured.",
+    "TLS uses a private local CA; UI browser tests use a context exception while TLS probes validate CA and hostname strictly.",
+    "The 150-request operations run uses a separate loopback API/test PostgreSQL while builds were also running; it is not a staging HTTPS capacity benchmark.",
+    "Earlier k6 staging baseline is kept in staging-results.json; it predates this extension.",
+    "No external payment, live market price, AI or Expo push provider was called by these fixtures.",
+    "New management interfaces are on the web; the mobile app shares the API and ledger but has not received all the new screens.",
+    "WebMCP bridge was tested with an injected registry; native browser support remains experimental."
+  ]
+}

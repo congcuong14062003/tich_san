@@ -1,0 +1,41 @@
+name: Docker staging verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the actual release Dockerfile
+        run: node scripts/staging.cjs build
+      - name: Initialize isolated credentials and local CA
+        run: node scripts/staging.cjs init
+      - name: Start PostgreSQL, migrations, permissions, SMTP, API, web and TLS proxy
+        run: node scripts/staging.cjs up
+      - name: Verify actual Docker isolation and permissions
+        run: node scripts/staging-docker-check.cjs
+      - name: Verify TLS and API workflows
+        run: node scripts/staging-check.cjs
+      - name: Measure the published HTTPS path and reconcile the ledger
+        run: node scripts/staging-load.cjs
+      - name: Verify session and balances survive a container restart
+        run: node scripts/staging-restart.cjs
+      - name: Keep measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-staging-measurements
+          path: |
+            .local/staging/checks.json
+            .local/staging/results/*.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Stop this staging project
+        if: always()
+        run: node scripts/staging.cjs stop

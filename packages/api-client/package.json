@@ -1,0 +1,1 @@
+{"name":"@tichsan/api-client","private":true,"exports":{".":"./src/index.ts","./mobile":"./src/mobile.ts","./personal":"./src/personal.ts"},"dependencies":{"@tichsan/types":"workspace:*"}}

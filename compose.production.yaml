@@ -1,0 +1,76 @@
+x-tichsan: &tichsan
+  image: ${TICHSAN_IMAGE:?Specify the release image}
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
+services:
+  migrate:
+    <<: *tichsan
+    working_dir: /workspace/apps/api
+    command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?Supply the migration database credential}
+  api:
+    <<: *tichsan
+    restart: unless-stopped
+    working_dir: /workspace/apps/api
+    command: ["node", "dist/main.js"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      BIND_HOST: 0.0.0.0
+      TRUST_PROXY: 1
+      DATABASE_URL: ${DATABASE_URL:?Supply the runtime database credential}
+      APP_ORIGIN: ${APP_ORIGIN:?Supply the HTTPS origin}
+      AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:?Supply the encryption key}
+      SMTP_URL: ${SMTP_URL:?Supply the SMTP connection}
+      MAIL_FROM: ${MAIL_FROM:?Supply a verified sender}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-false}
+      EXPO_PUSH_ACCESS_TOKEN: ${EXPO_PUSH_ACCESS_TOKEN:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      OPS_METRICS_TOKEN: ${OPS_METRICS_TOKEN:-}
+      HTTP_LOG_ENABLED: 'true'
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 10
+  web:
+    <<: *tichsan
+    restart: unless-stopped
+    working_dir: /workspace/apps/web
+    command: ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0"]
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?Supply the HTTPS origin}
+      NGINX_ENVSUBST_FILTER: ^APP_ORIGIN$
+    ports:
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+      - "${HTTPS_BIND:-0.0.0.0}:${HTTP_PORT:-80}:80"
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ${TLS_DIR:?Supply the path to TLS certificates}:/etc/nginx/tls:ro

@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    cpus: 2
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:5436:5432"
+    environment:
+      POSTGRES_USER: tichsan_bootstrap
+      POSTGRES_DB: tichsan_staging
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:?Run staging:init}
+      STAGING_MIGRATOR_PASSWORD: ${STAGING_MIGRATOR_PASSWORD:?Run staging:init}
+      STAGING_RUNTIME_PASSWORD: ${STAGING_RUNTIME_PASSWORD:?Run staging:init}
+    volumes:
+      - staging_postgres:/var/lib/postgresql
+      - ./infra/staging-roles.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tichsan_bootstrap -d tichsan_staging"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    depends_on:
+      postgres:
+        condition: service_healthy
+  permissions:
+    image: postgres:18
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGDATABASE: tichsan_staging
+      PGUSER: tichsan_migrator
+      PGPASSWORD: ${STAGING_MIGRATOR_PASSWORD:?Run staging:init}
+    volumes:
+      - ./infra/runtime-role.sql:/runtime-role.sql:ro
+    command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-v", "migration_role=tichsan_migrator", "-v", "runtime_role=tichsan_runtime", "-f", "/runtime-role.sql"]
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    environment:
+      MP_SMTP_TLS_CERT: /certs/fullchain.pem
+      MP_SMTP_TLS_KEY: /certs/privkey.pem
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "127.0.0.1:8026:8025"
+    volumes:
+      - ${TLS_DIR}:/certs:ro
+  api:
+    cpus: 2
+    mem_limit: 1536m
+    depends_on:
+      permissions:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+    volumes:
+      - ${TLS_DIR}/ca.pem:/certs/ca.pem:ro
+  web:
+    cpus: 1
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/auth/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  nginx:
+    cpus: 1
+    mem_limit: 256m
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  staging_postgres:

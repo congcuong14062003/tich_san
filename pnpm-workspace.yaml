@@ -1,0 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - esbuild
+  - prisma
+  - sharp
+overrides:
+  'decode-uri-component@<0.5.1': 0.5.1
+  'deepmerge-ts@<8.0.0': 8.0.1
+  'effect@<3.22.1': 3.22.1
+  'glob@>=13.0.5 <14.0.6': 14.0.6
+  'minimatch@>=7.0.0 <11.0.10': 11.0.10
+  'nodemailer@<10.1.4': 10.1.4
+  'semver@>=7.0.0 <7.8.6': 7.8.6
+  'zod@<4.6.6': 4.6.6
+patchedDependencies:
+  '@react-native/gradle-plugin@0.83.10': patches/react-native-gradle-plugin@0.83.10.patch

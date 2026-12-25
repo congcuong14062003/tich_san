@@ -1,0 +1,39 @@
+{
+  "name": "@tichsan/api",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "node --env-file-if-exists=../../.env --watch dist/main.js",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "test": "tsx --test test/unit.test.ts",
+    "test:integration": "node --env-file-if-exists=../../.env --test test/api.test.cjs",
+    "db:generate": "prisma generate",
+    "db:migrate": "node --env-file-if-exists=../../.env node_modules/prisma/build/index.js migrate deploy",
+    "db:seed": "node --env-file-if-exists=../../.env --import tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/swagger": "^11.2.0",
+    "@node-rs/argon2": "^2.0.2",
+    "@prisma/client": "6.19.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.3",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "nodemailer": "^8.0.0",
+    "otpauth": "^9.4.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.10.0",
+    "@types/nodemailer": "^7.0.0",
+    "prisma": "6.19.3",
+    "tsx": "^4.20.0",
+    "smtp-server": "^3.16.0"
+  }
+}

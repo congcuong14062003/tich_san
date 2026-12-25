@@ -1,0 +1,1 @@
+ALTER TYPE "PaymentState" ADD VALUE 'FAILED';
