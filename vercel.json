@@ -1,0 +1,45 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api": {
+      "root": "apps/api",
+      "framework": "nestjs",
+      "entrypoint": "src/main.ts",
+      "installCommand": "pnpm install --frozen-lockfile",
+      "buildCommand": "node ../../scripts/vercel-build.cjs api"
+    },
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs",
+      "installCommand": "pnpm install --frozen-lockfile",
+      "buildCommand": "node ../../scripts/vercel-build.cjs web"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/cron/personal-finance",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/v1/cron/push-deliveries",
+      "schedule": "30 0 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": true
+  }
+}

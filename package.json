@@ -39,7 +39,8 @@
     "staging:rate-check": "node scripts/staging-rate-check.cjs",
     "db:generate": "pnpm --filter @tichsan/api db:generate",
     "db:migrate": "pnpm --filter @tichsan/api db:migrate",
-    "db:seed": "pnpm --filter @tichsan/api db:seed"
+    "db:seed": "pnpm --filter @tichsan/api db:seed",
+    "test:vercel": "node --test apps/api/test/vercel.test.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

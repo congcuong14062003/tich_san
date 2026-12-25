@@ -11,9 +11,9 @@ export class MobilePush implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly db: Database) {}
 
   onModuleInit() {
-    if (this.enabled) {
+    if (this.enabled && process.env.VERCEL !== '1') {
       this.timer = setInterval(() => {
-        if (!this.running) this.running = this.dispatch().catch(() => {}).finally(() => { this.running = undefined; });
+        if (!this.running) this.running = this.dispatch().then(() => {}).catch(() => {}).finally(() => { this.running = undefined; });
       }, 5000);
       this.timer.unref();
     }
@@ -63,6 +63,7 @@ export class MobilePush implements OnModuleInit, OnModuleDestroy {
   }
 
   async dispatch() {
+    if (!this.enabled) return 0;
     const now = new Date();
     const claimed = await this.db.$queryRaw<{ id: string }[]>`
       UPDATE push_deliveries SET available_at = NOW() + INTERVAL '2 minutes', attempts = attempts + 1
@@ -70,8 +71,11 @@ export class MobilePush implements OnModuleInit, OnModuleDestroy {
         SELECT id FROM push_deliveries WHERE finished_at IS NULL AND available_at <= NOW()
         ORDER BY available_at LIMIT 20 FOR UPDATE SKIP LOCKED
       ) RETURNING id`;
-    await Promise.allSettled(claimed.map(({ id }) => this.send(id)));
+    const results = await Promise.allSettled(claimed.map(({ id }) => this.send(id)));
     await this.db.pushDelivery.deleteMany({ where: { finishedAt: { lt: new Date(now.getTime() - 7 * 86400_000) } } });
+    // Keep failed jobs in the durable queue and report infrastructure failures to cron.
+    if (results.some(result => result.status === 'rejected')) throw new Error('Push queue processing failed');
+    return claimed.length;
   }
 
   private async send(id: string) {

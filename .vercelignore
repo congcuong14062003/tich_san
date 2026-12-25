@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/.next
+**/dist
+.git
+.local
+.pnpm-store
+.env
+.env.*
+!.env.example
+!.env.vercel.example
+apps/mobile
+coverage
+**/*.pem

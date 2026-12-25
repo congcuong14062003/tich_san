@@ -42,6 +42,8 @@ jobs:
       - run: pnpm build
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: node --test apps/api/test/vercel.test.cjs
+      - run: node --test apps/api/test/serverless-delivery.test.cjs
       - run: pnpm test
       - run: pnpm test:integration
       - run: pnpm test:extensions

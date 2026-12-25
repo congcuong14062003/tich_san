@@ -59,7 +59,8 @@ export class AuthService {
       });
       return true;
     });
-    if (issued) void this.mail.send(user.email, purpose, token);
+    // Finish SMTP delivery inside the invocation before Vercel can suspend it.
+    if (issued) await this.mail.send(user.email, purpose, token);
   }
 
   private async consumeEmail(token: string, purpose: EmailPurpose, handle: (tx: Prisma.TransactionClient, user: User) => Promise<void>) {

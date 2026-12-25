@@ -3,6 +3,7 @@ import { ReceiptController } from './personal/receipts';
 import { PersonalController } from './personal/controller';
 import { PersonalFinance } from './personal/service';
 import { PersonalScheduler } from './personal/scheduler';
+import { CronController } from './cron';
 import { AdvancedController } from './advanced/controller';
 import { Families } from './advanced/family';
 import { Assistant, OpenAiProvider, AI_PROVIDER } from './advanced/assistant';
@@ -43,7 +44,7 @@ import { MobilePush } from './mobile/push';
 
 @Module({
   controllers: [
-    AuthController, GoogleController, AccountController, WorkspacesController, HealthController, FinanceController, PlanningController, CalculationController,
+    CronController, AuthController, GoogleController, AccountController, WorkspacesController, HealthController, FinanceController, PlanningController, CalculationController,
     BillingController, BillingAdminController, ReportController,
     MobileAuthController, MobilePushController, MobileSyncController, MobilePersonalController, AdvancedController, OperationsController, PersonalController, ReceiptController,
   ],
